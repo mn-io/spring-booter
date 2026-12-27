@@ -17,7 +17,8 @@ spring:
 application:
   session:
     maxAgeInHours: 24
-  accessControlAllowOrigin: '*'
+  # comma separated, e.g. https://www.example.com - requests from same origin are always allowed
+  accessControlAllowedOrigins: ''
   network:
     readTimeoutInSeconds: 60
     connectionTimeoutInSeconds: 60
