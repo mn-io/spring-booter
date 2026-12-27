@@ -112,7 +112,7 @@
         <dependency>
             <groupId>com.github.mn-io</groupId>
             <artifactId>jConcurrencyOrchestra</artifactId>
-            <version>v2.0.1</version>
+            <version>v2.1.0</version>
             <scope>test</scope>
         </dependency>
     </dependencies>
