@@ -5,14 +5,17 @@ import net.mnio.springbooter.controller.error.exceptions.NotFoundException;
 import net.mnio.springbooter.util.log.Log;
 import org.slf4j.Logger;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.autoconfigure.web.servlet.error.AbstractErrorController;
-import org.springframework.boot.web.servlet.error.ErrorAttributes;
+import org.springframework.boot.webmvc.autoconfigure.error.AbstractErrorController;
+import org.springframework.boot.web.error.ErrorAttributeOptions;
+import org.springframework.boot.web.error.ErrorAttributeOptions.Include;
+import org.springframework.boot.webmvc.error.ErrorAttributes;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import javax.servlet.http.HttpServletRequest;
+import jakarta.servlet.RequestDispatcher;
+import jakarta.servlet.http.HttpServletRequest;
 import java.util.Map;
 
 import static net.mnio.springbooter.controller.error.ErrorHandlerComponent.LogLevel;
@@ -41,19 +44,14 @@ public class ErrorController extends AbstractErrorController {
         final HttpStatus status = getStatus(request);
 
         if (status == HttpStatus.NOT_FOUND) {
-            final String requestUri = (String) request.getAttribute("javax.servlet.error.request_uri");
+            final String requestUri = (String) request.getAttribute(RequestDispatcher.ERROR_REQUEST_URI);
             final NotFoundException exception = new NotFoundException(requestUri);
             return errorHandlerComponent.handleException(exception, LogLevel.DEBUG);
         }
 
         // if ExceptionControllerAdvice has an error
-        final Map<String, Object> errorAttributes = getErrorAttributes(request, true);
+        final Map<String, Object> errorAttributes = getErrorAttributes(request, ErrorAttributeOptions.of(Include.STACK_TRACE));
         final ErrorException exception = new ErrorException(status, errorAttributes);
         return errorHandlerComponent.handleException(exception, status, LogLevel.ERROR);
-    }
-
-    @Override
-    public String getErrorPath() {
-        return ERROR_PATH;
     }
 }

@@ -11,10 +11,6 @@ public final class RandomUtil {
         return RandomStringUtils.randomAlphanumeric(40);
     }
 
-    public static byte[] generateSalt() {
-        return RandomStringUtils.randomAlphanumeric(10).getBytes();
-    }
-
     public static String generateExceptionId() {
         return RandomStringUtils.randomAlphanumeric(8);
     }

@@ -16,10 +16,11 @@ import org.springframework.web.method.HandlerMethod;
 import org.springframework.web.servlet.HandlerExceptionResolver;
 import org.springframework.web.servlet.HandlerExecutionChain;
 import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
+import org.springframework.web.util.ServletRequestPathUtils;
 
-import javax.servlet.*;
-import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpServletResponse;
+import jakarta.servlet.*;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.lang.reflect.Method;
 import java.util.HashMap;
@@ -53,6 +54,7 @@ public class AuthFilter implements Filter {
 
         final HandlerExecutionChain handler;
         try {
+            ServletRequestPathUtils.parseAndCache(httpRequest); // required by getHandler() outside of DispatcherServlet
             handler = requestMappingHandlerMapping.getHandler(httpRequest);
         } catch (final Exception e) {
             log.error("Error due to request mapping", e);
@@ -67,7 +69,8 @@ public class AuthFilter implements Filter {
             return;
         }
 
-        final boolean isSwagger = httpRequest.getServletPath().startsWith("/swagger-resources");
+        final String path = httpRequest.getServletPath();
+        final boolean isSwagger = path.startsWith("/swagger-ui") || path.startsWith("/v3/api-docs");
         if (isSwagger) {
             chain.doFilter(httpRequest, httpResponse);
             return;

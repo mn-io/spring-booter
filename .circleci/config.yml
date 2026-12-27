@@ -4,10 +4,10 @@ version: 2.1
 jobs:
   build:
     docker:
-      # check for new versions: https://circleci.com/docs/2.0/circleci-images/#openjdk
-      - image: circleci/openjdk:11.0.3-jdk-stretch
+      # check for new versions: https://circleci.com/developer/images/image/cimg/openjdk
+      - image: cimg/openjdk:25.0
 
-      - image: circleci/mariadb:10.4.6-bionic
+      - image: cimg/mariadb:10.11
         environment:
           MYSQL_ROOT_PASSWORD: root
           MYSQL_DATABASE: springbooter_test

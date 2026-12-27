@@ -12,12 +12,11 @@ public class LogInjector implements BeanPostProcessor {
     @Override
     public Object postProcessBeforeInitialization(final Object o, final String s) {
         ReflectionUtils.doWithFields(o.getClass(), field -> {
-            ReflectionUtils.makeAccessible(field);
-
             if (field.getAnnotation(Log.class) == null) {
                 return;
             }
 
+            ReflectionUtils.makeAccessible(field);
             final Logger logger = LoggerFactory.getLogger(o.getClass());
             field.set(o, logger);
         });

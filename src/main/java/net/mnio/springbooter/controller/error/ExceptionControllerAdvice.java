@@ -1,15 +1,19 @@
 package net.mnio.springbooter.controller.error;
 
 import net.mnio.springbooter.controller.error.exceptions.HttpException;
+import net.mnio.springbooter.controller.error.exceptions.NotFoundException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.ResponseBody;
+import org.springframework.web.context.request.ServletWebRequest;
 import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 import static net.mnio.springbooter.controller.error.ErrorHandlerComponent.LogLevel;
 
@@ -56,7 +60,13 @@ public class ExceptionControllerAdvice extends ResponseEntityExceptionHandler {
 //    }
 
     @Override
-    protected ResponseEntity<Object> handleExceptionInternal(final Exception ex, final Object body, final HttpHeaders headers, final HttpStatus status, final WebRequest request) {
-        return errorHandlerComponent.handleException(ex, status, LogLevel.ERROR);
+    protected ResponseEntity<Object> handleNoResourceFoundException(final NoResourceFoundException ex, final HttpHeaders headers, final HttpStatusCode status, final WebRequest request) {
+        final String requestUri = ((ServletWebRequest) request).getRequest().getRequestURI();
+        return errorHandlerComponent.handleException(new NotFoundException(requestUri), LogLevel.DEBUG);
+    }
+
+    @Override
+    protected ResponseEntity<Object> handleExceptionInternal(final Exception ex, final Object body, final HttpHeaders headers, final HttpStatusCode status, final WebRequest request) {
+        return errorHandlerComponent.handleException(ex, HttpStatus.valueOf(status.value()), LogLevel.ERROR);
     }
 }

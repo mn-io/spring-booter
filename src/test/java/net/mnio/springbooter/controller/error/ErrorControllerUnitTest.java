@@ -3,7 +3,7 @@ package net.mnio.springbooter.controller.error;
 import net.mnio.springbooter.AbstractUnitTest;
 import net.mnio.springbooter.bootstrap.session.PermitPublic;
 import net.mnio.springbooter.controller.error.exceptions.BadRequestMappingException;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.RequestMapping;

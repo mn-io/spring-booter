@@ -6,10 +6,10 @@ import net.mnio.springbooter.persistence.repositories.UserSessionRepository;
 import net.mnio.springbooter.util.log.Log;
 import org.slf4j.Logger;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.retry.annotation.Retryable;
+import org.springframework.resilience.annotation.Retryable;
 import org.springframework.stereotype.Service;
 
-import javax.persistence.OptimisticLockException;
+import jakarta.persistence.OptimisticLockException;
 
 @Service
 public class UserSessionService {
@@ -31,7 +31,7 @@ public class UserSessionService {
     }
 
     //TODO: auto logout - tests whether retry works on updating at the same time
-    @Retryable(OptimisticLockException.class)
+    @Retryable(includes = OptimisticLockException.class, maxRetries = 2)
     public void destroySession(final UserSession session) {
         final String email = session.getUser().getEmail();
         userSessionRepository.delete(session);
