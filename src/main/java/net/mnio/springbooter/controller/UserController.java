@@ -3,10 +3,13 @@ package net.mnio.springbooter.controller;
 import net.mnio.springbooter.bootstrap.session.PermitAdmin;
 import net.mnio.springbooter.bootstrap.session.PermitPublic;
 import net.mnio.springbooter.bootstrap.session.UserSessionContext;
-import net.mnio.springbooter.controller.api.UserCreateOrUpdateDto;
+import net.mnio.springbooter.controller.api.UserCreateDto;
 import net.mnio.springbooter.controller.api.UserDto;
+import net.mnio.springbooter.controller.api.UserUpdateDto;
+import net.mnio.springbooter.controller.error.exceptions.UserForbiddenHttpException;
 import net.mnio.springbooter.persistence.model.User;
 import net.mnio.springbooter.services.user.UserService;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -25,7 +28,7 @@ public class UserController {
 
     @PermitPublic
     @RequestMapping(method = RequestMethod.POST)
-    public ResponseEntity<UserDto> signUp(@RequestBody final UserCreateOrUpdateDto dto) {
+    public ResponseEntity<UserDto> signUp(@RequestBody final UserCreateDto dto) {
         final User user = userService.createUser(dto);
         return ResponseEntity.ok(UserDto.build(user));
     }
@@ -38,8 +41,13 @@ public class UserController {
     }
 
     @RequestMapping(value = "/me", method = RequestMethod.PUT)
-    public ResponseEntity<UserDto> updateMe(@RequestBody final UserCreateOrUpdateDto dto) {
+    public ResponseEntity<UserDto> updateMe(@RequestBody final UserUpdateDto dto) {
         final User user = UserSessionContext.getSession().getUser();
+        final boolean isPasswordChange = StringUtils.isNotEmpty(dto.getPassword());
+        if (isPasswordChange && !userService.checkPassword(user, dto.getCurrentPassword())) {
+            throw new UserForbiddenHttpException();
+        }
+
         final User updated = userService.updateUser(user, dto);
         return ResponseEntity.ok(UserDto.build(updated));
     }

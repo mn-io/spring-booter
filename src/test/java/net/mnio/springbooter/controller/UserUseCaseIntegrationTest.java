@@ -2,8 +2,9 @@ package net.mnio.springbooter.controller;
 
 import net.mnio.springbooter.AbstractIntegrationTest;
 import net.mnio.springbooter.bootstrap.filter.AuthFilter;
-import net.mnio.springbooter.controller.api.UserCreateOrUpdateDto;
+import net.mnio.springbooter.controller.api.UserCreateDto;
 import net.mnio.springbooter.controller.api.UserLoginDto;
+import net.mnio.springbooter.controller.api.UserUpdateDto;
 import net.mnio.springbooter.persistence.repositories.UserRepository;
 import net.mnio.springbooter.persistence.repositories.UserSessionRepository;
 import org.junit.jupiter.api.Test;
@@ -34,7 +35,7 @@ public class UserUseCaseIntegrationTest extends AbstractIntegrationTest {
         final long userCountBefore = userRepository.count();
         final long sessionCountBefore = userSessionRepository.count();
 
-        final UserCreateOrUpdateDto createDto = new UserCreateOrUpdateDto("test1@test.com", "TestiMcTestFace", "password");
+        final UserCreateDto createDto = new UserCreateDto("test1@test.com", "TestiMcTestFace", "password");
 
         final UserControllerUtilWrapper util = new UserControllerUtilWrapper(mvc, mapper);
         util.doAndVerifySignUp(createDto);
@@ -45,10 +46,10 @@ public class UserUseCaseIntegrationTest extends AbstractIntegrationTest {
         assertEquals(userCountBefore + 1, userRepository.count());
         assertEquals(sessionCountBefore + 1, userSessionRepository.count());
 
-        util.doAndVerifyGetUser(sessionToken, createDto);
-        final UserCreateOrUpdateDto updateDto = new UserCreateOrUpdateDto("test2@test.com", "New Name", "new password");
+        util.doAndVerifyGetUser(sessionToken, createDto.getName(), createDto.getEmail());
+        final UserUpdateDto updateDto = new UserUpdateDto("test2@test.com", "New Name", "new password", createDto.getPassword());
         util.doAndVerifyUpdateUser(sessionToken, updateDto);
-        util.doAndVerifyGetUser(sessionToken, updateDto);
+        util.doAndVerifyGetUser(sessionToken, updateDto.getName(), updateDto.getEmail());
         util.doAndVerifyLogoutSession(sessionToken);
 
         assertEquals(userCountBefore + 1, userRepository.count());
@@ -57,7 +58,7 @@ public class UserUseCaseIntegrationTest extends AbstractIntegrationTest {
 
     @Test
     public void onlyAdminsListUsers() throws Exception {
-        final UserCreateOrUpdateDto createDto = new UserCreateOrUpdateDto("test1@test.com", "TestiMcTestFace", "password");
+        final UserCreateDto createDto = new UserCreateDto("test1@test.com", "TestiMcTestFace", "password");
         final UserControllerUtilWrapper util = new UserControllerUtilWrapper(mvc, mapper);
         util.doAndVerifySignUp(createDto);
         final String userToken = util.doAndVerifyLoginSession(new UserLoginDto(createDto.getEmail(), createDto.getPassword()));
@@ -71,11 +72,30 @@ public class UserUseCaseIntegrationTest extends AbstractIntegrationTest {
     }
 
     @Test
+    public void passwordChangeNeedsCurrentPassword() throws Exception {
+        final UserCreateDto createDto = new UserCreateDto("test1@test.com", "TestiMcTestFace", "password");
+        final UserLoginDto loginDto = new UserLoginDto(createDto.getEmail(), createDto.getPassword());
+        final UserControllerUtilWrapper util = new UserControllerUtilWrapper(mvc, mapper);
+        util.doAndVerifySignUp(createDto);
+        final String sessionToken = util.doAndVerifyLoginSession(loginDto);
+
+        util.doUpdateUser(sessionToken, new UserUpdateDto(createDto.getEmail(), "name", "new password", null)).andExpect(status().isForbidden());
+        util.doUpdateUser(sessionToken, new UserUpdateDto(createDto.getEmail(), "name", "new password", "wrong")).andExpect(status().isForbidden());
+        util.doAndVerifyLoginSession(loginDto);
+
+        util.doAndVerifyUpdateUser(sessionToken, new UserUpdateDto(createDto.getEmail(), "name only", null, null));
+        util.doAndVerifyLoginSession(loginDto);
+
+        util.doAndVerifyUpdateUser(sessionToken, new UserUpdateDto(createDto.getEmail(), "name", "new password", createDto.getPassword()));
+        util.doAndVerifyLoginSession(new UserLoginDto(createDto.getEmail(), "new password"));
+    }
+
+    @Test
     public void deleteUserWithOpenSessions() throws Exception {
         final long userCountBefore = userRepository.count();
         final long sessionCountBefore = userSessionRepository.count();
 
-        final UserCreateOrUpdateDto createDto = new UserCreateOrUpdateDto("test1@test.com", "TestiMcTestFace", "password");
+        final UserCreateDto createDto = new UserCreateDto("test1@test.com", "TestiMcTestFace", "password");
 
         final UserControllerUtilWrapper util = new UserControllerUtilWrapper(mvc, mapper);
         util.doAndVerifySignUp(createDto);
@@ -98,7 +118,7 @@ public class UserUseCaseIntegrationTest extends AbstractIntegrationTest {
     public void sessionsReturnWithDifferentIds() throws Exception {
         final long sessionCountBefore = userSessionRepository.count();
 
-        final UserCreateOrUpdateDto createDto = new UserCreateOrUpdateDto("test1@test.com", "TestiMcTestFace", "password");
+        final UserCreateDto createDto = new UserCreateDto("test1@test.com", "TestiMcTestFace", "password");
 
         final UserControllerUtilWrapper util = new UserControllerUtilWrapper(mvc, mapper);
         util.doAndVerifySignUp(createDto);

@@ -4,8 +4,9 @@ import net.mnio.jConcurrencyOrchestra.InterruptService;
 import net.mnio.jConcurrencyOrchestra.test.OrchestratedInterruptServiceImpl;
 import net.mnio.jConcurrencyOrchestra.test.Task;
 import net.mnio.springbooter.AbstractConcurrencyTest;
-import net.mnio.springbooter.controller.api.UserCreateOrUpdateDto;
+import net.mnio.springbooter.controller.api.UserCreateDto;
 import net.mnio.springbooter.controller.api.UserLoginDto;
+import net.mnio.springbooter.controller.api.UserUpdateDto;
 import net.mnio.springbooter.persistence.model.User;
 import net.mnio.springbooter.persistence.repositories.UserRepository;
 import org.junit.jupiter.api.Test;
@@ -27,10 +28,10 @@ public class UserControllerConcurrencyTest extends AbstractConcurrencyTest {
 
     @Test
     public void updateUserTwice() throws Exception {
-        final UserCreateOrUpdateDto createDto = new UserCreateOrUpdateDto("test1@test.com", "created", "password");
+        final UserCreateDto createDto = new UserCreateDto("test1@test.com", "created", "password");
         final UserLoginDto loginDto = new UserLoginDto(createDto.getEmail(), createDto.getPassword());
-        final UserCreateOrUpdateDto updateDto1 = new UserCreateOrUpdateDto(createDto.getEmail(), "update1", createDto.getPassword());
-        final UserCreateOrUpdateDto updateDto2 = new UserCreateOrUpdateDto(createDto.getEmail(), "update2", createDto.getPassword());
+        final UserUpdateDto updateDto1 = new UserUpdateDto(createDto.getEmail(), "update1", null, null);
+        final UserUpdateDto updateDto2 = new UserUpdateDto(createDto.getEmail(), "update2", null, null);
 
         final UserControllerUtilWrapper util = new UserControllerUtilWrapper(mvc, mapper);
 

@@ -2,8 +2,9 @@ package net.mnio.springbooter.controller;
 
 import tools.jackson.databind.ObjectMapper;
 import net.mnio.springbooter.bootstrap.filter.AuthFilter;
-import net.mnio.springbooter.controller.api.UserCreateOrUpdateDto;
+import net.mnio.springbooter.controller.api.UserCreateDto;
 import net.mnio.springbooter.controller.api.UserLoginDto;
+import net.mnio.springbooter.controller.api.UserUpdateDto;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
@@ -33,7 +34,7 @@ class UserControllerUtilWrapper {
         this.mapper = mapper;
     }
 
-    void doAndVerifySignUp(final UserCreateOrUpdateDto createDto) throws Exception {
+    void doAndVerifySignUp(final UserCreateDto createDto) throws Exception {
         final String createPostBody = mapper.writeValueAsString(createDto);
         final MockHttpServletRequestBuilder signUpRequest = post(URL_ROOT_USERS)
                 .content(createPostBody)
@@ -63,18 +64,18 @@ class UserControllerUtilWrapper {
         return sessionToken;
     }
 
-    void doAndVerifyGetUser(final String sessionToken, final UserCreateOrUpdateDto createDto) throws
+    void doAndVerifyGetUser(final String sessionToken, final String name, final String email) throws
             Exception {
         final MockHttpServletRequestBuilder meRequest = get(URL_ROOT_USER_ME)
                 .header(AuthFilter.HEADER_NAME_SESSION_TOKEN, sessionToken);
         mvc.perform(meRequest)
                 .andDo(print())
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.name").value(createDto.getName()))
-                .andExpect(jsonPath("$.email").value(createDto.getEmail()));
+                .andExpect(jsonPath("$.name").value(name))
+                .andExpect(jsonPath("$.email").value(email));
     }
 
-    void doAndVerifyUpdateUser(final String sessionToken, final UserCreateOrUpdateDto updateDto) throws
+    void doAndVerifyUpdateUser(final String sessionToken, final UserUpdateDto updateDto) throws
             Exception {
         doUpdateUser(sessionToken, updateDto)
                 .andExpect(status().isOk())
@@ -82,7 +83,7 @@ class UserControllerUtilWrapper {
                 .andExpect(jsonPath("$.email").value(updateDto.getEmail()));
     }
 
-    ResultActions doUpdateUser(final String sessionToken, final UserCreateOrUpdateDto updateDto) throws
+    ResultActions doUpdateUser(final String sessionToken, final UserUpdateDto updateDto) throws
             Exception {
         final String updatePutBody = mapper.writeValueAsString(updateDto);
 

@@ -1,7 +1,7 @@
 package net.mnio.springbooter.services.user;
 
 import net.mnio.springbooter.AbstractUnitTest;
-import net.mnio.springbooter.controller.api.UserCreateOrUpdateDto;
+import net.mnio.springbooter.controller.api.UserCreateDto;
 import net.mnio.springbooter.persistence.model.User;
 import net.mnio.springbooter.persistence.repositories.UserRepository;
 import net.mnio.springbooter.persistence.repositories.UserSessionRepository;
@@ -31,7 +31,7 @@ public class UserServiceUnitTest extends AbstractUnitTest {
 
     @Test
     public void createUserHappyPath() {
-        final UserCreateOrUpdateDto dto = new UserCreateOrUpdateDto("email", "name", "password");
+        final UserCreateDto dto = new UserCreateDto("email", "name", "password");
         final User expectedUser = new User();
         when(userRepository.save(any(User.class))).thenReturn(expectedUser);
 
@@ -48,7 +48,7 @@ public class UserServiceUnitTest extends AbstractUnitTest {
 
     @Test
     public void createUserWithFixedEmail() {
-        final UserCreateOrUpdateDto dto = new UserCreateOrUpdateDto(" EMail ", "", "password");
+        final UserCreateDto dto = new UserCreateDto(" EMail ", "", "password");
 
         userService.createUser(dto);
 
@@ -59,13 +59,13 @@ public class UserServiceUnitTest extends AbstractUnitTest {
 
     @Test
     public void dontCreateUserWithEmptyEmail() {
-        final UserCreateOrUpdateDto dto = new UserCreateOrUpdateDto("", "", "password");
+        final UserCreateDto dto = new UserCreateDto("", "", "password");
         assertThrows(IllegalArgumentException.class, () -> userService.createUser(dto));
     }
 
     @Test
     public void dontCreateUserWithEmptyPassword() {
-        final UserCreateOrUpdateDto dto = new UserCreateOrUpdateDto("email", "", "");
+        final UserCreateDto dto = new UserCreateDto("email", "", "");
         assertThrows(IllegalArgumentException.class, () -> userService.createUser(dto));
     }
 

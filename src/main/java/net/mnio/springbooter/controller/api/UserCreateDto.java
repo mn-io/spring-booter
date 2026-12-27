@@ -1,6 +1,6 @@
 package net.mnio.springbooter.controller.api;
 
-public class UserCreateOrUpdateDto {
+public class UserCreateDto {
 
     private String email;
 
@@ -8,7 +8,7 @@ public class UserCreateOrUpdateDto {
 
     private String name;
 
-    public UserCreateOrUpdateDto(final String email, final String name, final String password) {
+    public UserCreateDto(final String email, final String name, final String password) {
         this.email = email;
         this.password = password;
         this.name = name;

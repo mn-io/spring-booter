@@ -1,7 +1,8 @@
 package net.mnio.springbooter.services.user;
 
 import net.mnio.jConcurrencyOrchestra.InterruptService;
-import net.mnio.springbooter.controller.api.UserCreateOrUpdateDto;
+import net.mnio.springbooter.controller.api.UserCreateDto;
+import net.mnio.springbooter.controller.api.UserUpdateDto;
 import net.mnio.springbooter.persistence.model.User;
 import net.mnio.springbooter.persistence.repositories.UserRepository;
 import net.mnio.springbooter.util.security.PasswordUtil;
@@ -30,33 +31,36 @@ public class UserService {
         return userRepository.findByEmail(email.toLowerCase());
     }
 
-    /*
-     * As soon there is distinguished logic between update and create more tests are needed.
-     * That's the reason why tracking test coverage is important.
-     */
-    public User createUser(final UserCreateOrUpdateDto dto) {
-        final User user = new User();
-        return updateUser(user, dto);
+    public User createUser(final UserCreateDto dto) {
+        if (StringUtils.isEmpty(dto.getPassword())) {
+            throw new IllegalArgumentException("password must not be empty");
+        }
+
+        return save(new User(), dto.getEmail(), dto.getName(), dto.getPassword());
     }
 
     public boolean checkPassword(final User user, final String plaintextPassword) {
         return PasswordUtil.checkPassword(plaintextPassword, user.getPassword());
     }
 
-    public User updateUser(final User user, final UserCreateOrUpdateDto dto) {
-        user.setEmail(StringUtils.stripToEmpty(dto.getEmail()).toLowerCase());
-        user.setName(StringUtils.stripToEmpty(dto.getName()));
+    /**
+     * Changes the password only if a new one is given.
+     */
+    public User updateUser(final User user, final UserUpdateDto dto) {
+        return save(user, dto.getEmail(), dto.getName(), dto.getPassword());
+    }
+
+    private User save(final User user, final String email, final String name, final String newPassword) {
+        user.setEmail(StringUtils.stripToEmpty(email).toLowerCase());
+        user.setName(StringUtils.stripToEmpty(name));
 
         if (StringUtils.isEmpty(user.getEmail())) {
             throw new IllegalArgumentException("e-mail must not be empty");
         }
 
-        if (StringUtils.isEmpty(dto.getPassword())) {
-            throw new IllegalArgumentException("password must not be empty");
+        if (StringUtils.isNotEmpty(newPassword)) {
+            user.setPassword(PasswordUtil.hashPasswordWithSalt(newPassword));
         }
-
-        final String encode = PasswordUtil.hashPasswordWithSalt(dto.getPassword());
-        user.setPassword(encode);
 
         interruptService.interrupt(String.format("Before saving user '%s'", user.getName()));
         return userRepository.save(user);
