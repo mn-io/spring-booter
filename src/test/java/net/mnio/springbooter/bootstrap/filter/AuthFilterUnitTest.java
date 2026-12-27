@@ -118,10 +118,27 @@ public class AuthFilterUnitTest extends AbstractUnitTest {
     }
 
     @Test
-    public void isNotFound() throws Exception {
-        mvc.perform(get(REQUEST_MAPPING_ROOT + "/notFound"))
-                .andDo(print())
-                .andExpect(status().isNotFound());
+    public void unknownIsAdminOnly() throws Exception {
+        final UserSession userSession = createSession();
+        final MockHttpServletRequestBuilder request = get(REQUEST_MAPPING_ROOT + "/notFound")
+                .header(AuthFilter.HEADER_NAME_SESSION_TOKEN, userSession.getToken());
+
+        mvc.perform(get(REQUEST_MAPPING_ROOT + "/notFound")).andExpect(status().isUnauthorized());
+        mvc.perform(request).andExpect(status().isForbidden());
+
+        userSession.getUser().setAdmin(true);
+        mvc.perform(request).andExpect(status().isNotFound());
+    }
+
+    @Test
+    public void actuatorIsNotPublic() throws Exception {
+        mvc.perform(get("/actuator/mappings")).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    public void swaggerIsPublic() throws Exception {
+        mvc.perform(get("/v3/api-docs")).andExpect(status().isOk());
+        mvc.perform(get("/swagger-ui/index.html")).andExpect(status().isOk());
     }
 
     private UserSession createSession() {

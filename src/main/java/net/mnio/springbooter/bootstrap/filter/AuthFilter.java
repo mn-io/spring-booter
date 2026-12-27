@@ -60,22 +60,7 @@ public class AuthFilter implements Filter {
             return;
         }
 
-        //handle unknown mappings (usually spring internal) as public
-        final boolean isEndpointMapped = handler != null;
-        if (!isEndpointMapped) {
-            chain.doFilter(httpRequest, httpResponse);
-            return;
-        }
-
-        final String path = httpRequest.getServletPath();
-        final boolean isSwagger = path.startsWith("/swagger-ui") || path.startsWith("/v3/api-docs");
-        if (isSwagger) {
-            chain.doFilter(httpRequest, httpResponse);
-            return;
-        }
-
-        final boolean isPublicMethod = hasAnnotation(handler, PermitPublic.class);
-        if (isPublicMethod) {
+        if (isSwagger(httpRequest) || hasAnnotation(handler, PermitPublic.class)) {
             chain.doFilter(httpRequest, httpResponse);
             return;
         }
@@ -93,7 +78,7 @@ public class AuthFilter implements Filter {
                 return;
             }
 
-            if (hasAnnotation(handler, PermitAdmin.class) && !userSession.get().getUser().isAdmin()) {
+            if (isAdminOnly(handler) && !userSession.get().getUser().isAdmin()) {
                 handlerExceptionResolver.resolveException(httpRequest, httpResponse, null, new UserForbiddenHttpException());
                 return;
             }
@@ -105,7 +90,22 @@ public class AuthFilter implements Filter {
         }
     }
 
+    /**
+     * Uses the same path as the handler mapping, therefore it cannot be tricked by e.g. encoded characters.
+     */
+    private static boolean isSwagger(final HttpServletRequest request) {
+        final String path = ServletRequestPathUtils.getParsedRequestPath(request).pathWithinApplication().value();
+        return path.startsWith("/swagger-ui") || path.startsWith("/v3/api-docs");
+    }
+
+    /**
+     * Everything which is not mapped by a controller, e.g. actuator, is considered as internal.
+     */
+    private static boolean isAdminOnly(final HandlerExecutionChain handler) {
+        return handler == null || hasAnnotation(handler, PermitAdmin.class);
+    }
+
     private static boolean hasAnnotation(final HandlerExecutionChain handler, final Class<? extends Annotation> annotation) {
-        return ((HandlerMethod) handler.getHandler()).hasMethodAnnotation(annotation);
+        return handler != null && ((HandlerMethod) handler.getHandler()).hasMethodAnnotation(annotation);
     }
 }

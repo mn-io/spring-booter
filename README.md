@@ -50,6 +50,7 @@ IntelliJ works well with Spring and Spring Actuator, therefore you can check out
 | none                   | logged in users                            |
 | `@PermitPublic`        | everyone                                   |
 | `@PermitAdmin`         | users with `admin` set in table `user`     |
+| not a controller       | same as `@PermitAdmin`, e.g. actuator      |
 
 There is no endpoint to make somebody an admin, run `UPDATE user SET admin = TRUE WHERE email = '...'`. In development Alice is an admin.
 
