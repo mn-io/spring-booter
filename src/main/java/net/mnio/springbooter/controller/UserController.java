@@ -10,6 +10,7 @@ import net.mnio.springbooter.controller.error.exceptions.UserForbiddenHttpExcept
 import net.mnio.springbooter.persistence.model.User;
 import net.mnio.springbooter.persistence.model.UserSession;
 import net.mnio.springbooter.services.user.UserService;
+import jakarta.validation.Valid;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
@@ -29,7 +30,7 @@ public class UserController {
 
     @PermitPublic
     @RequestMapping(method = RequestMethod.POST)
-    public ResponseEntity<UserDto> signUp(@RequestBody final UserCreateDto dto) {
+    public ResponseEntity<UserDto> signUp(@Valid @RequestBody final UserCreateDto dto) {
         final User user = userService.createUser(dto);
         return ResponseEntity.ok(UserDto.build(user));
     }
@@ -42,7 +43,7 @@ public class UserController {
     }
 
     @RequestMapping(value = "/me", method = RequestMethod.PUT)
-    public ResponseEntity<UserDto> updateMe(@RequestBody final UserUpdateDto dto) {
+    public ResponseEntity<UserDto> updateMe(@Valid @RequestBody final UserUpdateDto dto) {
         final UserSession session = UserSessionContext.getSession();
         final boolean isPasswordChange = StringUtils.isNotEmpty(dto.getPassword());
         if (isPasswordChange && !userService.checkPassword(session.getUser(), dto.getCurrentPassword())) {

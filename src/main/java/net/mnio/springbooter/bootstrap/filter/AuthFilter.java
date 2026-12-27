@@ -3,13 +3,10 @@ package net.mnio.springbooter.bootstrap.filter;
 import net.mnio.springbooter.bootstrap.session.PermitAdmin;
 import net.mnio.springbooter.bootstrap.session.PermitPublic;
 import net.mnio.springbooter.bootstrap.session.UserSessionContext;
-import net.mnio.springbooter.controller.error.exceptions.BadRequestMappingException;
 import net.mnio.springbooter.controller.error.exceptions.UnauthorizedHttpException;
 import net.mnio.springbooter.controller.error.exceptions.UserForbiddenHttpException;
 import net.mnio.springbooter.persistence.model.UserSession;
 import net.mnio.springbooter.services.user.UserSessionService;
-import net.mnio.springbooter.util.log.Log;
-import org.slf4j.Logger;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
@@ -33,9 +30,6 @@ public class AuthFilter implements Filter {
 
     public static final String HEADER_NAME_SESSION_TOKEN = "X-Session-Token";
 
-    @Log
-    private Logger log;
-
     @Autowired
     private UserSessionService userSessionService;
 
@@ -55,8 +49,8 @@ public class AuthFilter implements Filter {
             ServletRequestPathUtils.parseAndCache(httpRequest); // required by getHandler() outside of DispatcherServlet
             handler = requestMappingHandlerMapping.getHandler(httpRequest);
         } catch (final Exception e) {
-            log.error("Error due to request mapping", e);
-            handlerExceptionResolver.resolveException(httpRequest, httpResponse, null, new BadRequestMappingException());
+            // e.g. method is not supported
+            handlerExceptionResolver.resolveException(httpRequest, httpResponse, null, e);
             return;
         }
 

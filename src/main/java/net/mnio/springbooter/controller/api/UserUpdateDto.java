@@ -1,9 +1,17 @@
 package net.mnio.springbooter.controller.api;
 
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
+
 public class UserUpdateDto {
 
+    @NotBlank
+    @Email
+    @Size(max = 255)
     private final String email;
 
+    @Size(max = 255)
     private final String name;
 
     /**

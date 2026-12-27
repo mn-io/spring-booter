@@ -11,6 +11,7 @@ import net.mnio.springbooter.persistence.model.UserSession;
 import net.mnio.springbooter.services.user.UserService;
 import net.mnio.springbooter.services.user.UserSessionService;
 import net.mnio.springbooter.util.log.Log;
+import jakarta.validation.Valid;
 import org.slf4j.Logger;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
@@ -39,7 +40,7 @@ public class SessionController {
      */
     @PermitPublic
     @RequestMapping(method = RequestMethod.POST)
-    public ResponseEntity<UserDto> login(@RequestBody final UserLoginDto dto) {
+    public ResponseEntity<UserDto> login(@Valid @RequestBody final UserLoginDto dto) {
         final String email = dto.getEmail();
         final User user = userService.authenticate(email, dto.getPassword()).orElseThrow(() -> {
             log.debug("Login failed for {}", email);

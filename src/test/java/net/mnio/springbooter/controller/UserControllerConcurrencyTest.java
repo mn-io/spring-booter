@@ -42,7 +42,7 @@ public class UserControllerConcurrencyTest extends AbstractConcurrencyTest {
         final Task task1ToBeInterrupted = () -> {
             final String sessionToken = util.doAndVerifyLoginSession(loginDto);
             util.doUpdateUser(sessionToken, updateDto1)
-                    .andExpect(status().isInternalServerError())
+                    .andExpect(status().isConflict())
                     .andExpect(jsonPath("$.name").value(ObjectOptimisticLockingFailureException.class.getSimpleName()));
         };
 

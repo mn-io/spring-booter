@@ -2,7 +2,7 @@ package net.mnio.springbooter.controller.error;
 
 import net.mnio.springbooter.AbstractUnitTest;
 import net.mnio.springbooter.bootstrap.session.PermitPublic;
-import net.mnio.springbooter.controller.error.exceptions.BadRequestMappingException;
+import net.mnio.springbooter.controller.error.exceptions.NotFoundException;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.MissingServletRequestParameterException;
@@ -27,15 +27,16 @@ public class ErrorControllerUnitTest extends AbstractUnitTest {
         mvc.perform(get(REQUEST_MAPPING_ROOT + "/exceptionUnknown"))
                 .andDo(print())
                 .andExpect(status().isInternalServerError())
-                .andExpect(jsonPath("$.name").value(RuntimeException.class.getSimpleName()));
+                .andExpect(jsonPath("$.name").value(RuntimeException.class.getSimpleName()))
+                .andExpect(jsonPath("$.data").doesNotExist());
     }
 
     @Test
     public void getMappedException() throws Exception {
         mvc.perform(get(REQUEST_MAPPING_ROOT + "/exceptionMapped"))
                 .andDo(print())
-                .andExpect(status().isInternalServerError())
-                .andExpect(jsonPath("$.name").value(BadRequestMappingException.class.getSimpleName()));
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.name").value(NotFoundException.class.getSimpleName()));
     }
 
     @Test
@@ -65,7 +66,7 @@ public class ErrorControllerUnitTest extends AbstractUnitTest {
         @RequestMapping(value = "/exceptionMapped", method = RequestMethod.GET)
         public ResponseEntity<Map> mappedExceptionTest() {
             if (true) {
-                throw new BadRequestMappingException();
+                throw new NotFoundException("uri");
             }
             return ResponseEntity.ok().build();
         }

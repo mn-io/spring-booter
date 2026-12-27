@@ -18,8 +18,6 @@ import jakarta.servlet.RequestDispatcher;
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.Map;
 
-import static net.mnio.springbooter.controller.error.ErrorHandlerComponent.LogLevel;
-
 /*
  * see: https://stackoverflow.com/questions/35957040/how-to-show-custom-404-page-when-user-enters-invalid-url-in-spring-boot-applicat
  */
@@ -46,12 +44,12 @@ public class ErrorController extends AbstractErrorController {
         if (status == HttpStatus.NOT_FOUND) {
             final String requestUri = (String) request.getAttribute(RequestDispatcher.ERROR_REQUEST_URI);
             final NotFoundException exception = new NotFoundException(requestUri);
-            return errorHandlerComponent.handleException(exception, LogLevel.DEBUG);
+            return errorHandlerComponent.handleException(exception);
         }
 
         // if ExceptionControllerAdvice has an error
         final Map<String, Object> errorAttributes = getErrorAttributes(request, ErrorAttributeOptions.of(Include.STACK_TRACE));
         final ErrorException exception = new ErrorException(status, errorAttributes);
-        return errorHandlerComponent.handleException(exception, status, LogLevel.ERROR);
+        return errorHandlerComponent.handleException(exception, status, null);
     }
 }

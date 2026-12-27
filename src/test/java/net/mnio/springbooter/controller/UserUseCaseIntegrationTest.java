@@ -10,6 +10,9 @@ import net.mnio.springbooter.persistence.repositories.UserRepository;
 import net.mnio.springbooter.persistence.repositories.UserSessionRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.test.web.servlet.ResultMatcher;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
@@ -18,6 +21,9 @@ import java.util.HashSet;
 import java.util.Set;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -127,6 +133,28 @@ public class UserUseCaseIntegrationTest extends AbstractIntegrationTest {
 
         util.doAndVerifyLoginSession(loginDto);
         assertTrue(userSessionRepository.findByTokenAndCreatedAfter(token, new Date(0)).isEmpty(), "expired sessions are removed at login");
+    }
+
+    @Test
+    public void invalidRequestsAreClientErrors() throws Exception {
+        final UserControllerUtilWrapper util = new UserControllerUtilWrapper(mvc, mapper);
+        util.doAndVerifySignUp(new UserCreateDto("test1@test.com", "TestiMcTestFace", "password"));
+
+        expectError(post("/users"), "{\"email\":\"test1@test.com\",\"password\":\"password\"}", status().isConflict())
+                .andExpect(jsonPath("$.data").doesNotExist());
+        expectError(post("/users"), "{\"email\":\"\",\"password\":\"password\"}", status().isBadRequest())
+                .andExpect(jsonPath("$.data.email").exists());
+        expectError(post("/users"), "{\"email\":\"no mail\"}", status().isBadRequest())
+                .andExpect(jsonPath("$.data.email").exists())
+                .andExpect(jsonPath("$.data.password").exists());
+        expectError(post("/users"), "no json", status().isBadRequest());
+        expectError(post("/session"), "{}", status().isBadRequest());
+        expectError(patch("/users/me"), "{}", status().isMethodNotAllowed())
+                .andExpect(header().exists("Allow"));
+    }
+
+    private ResultActions expectError(final MockHttpServletRequestBuilder request, final String body, final ResultMatcher status) throws Exception {
+        return mvc.perform(request.content(body).contentType("application/json")).andExpect(status);
     }
 
     @Test
