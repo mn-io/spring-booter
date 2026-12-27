@@ -1,69 +1,69 @@
 package net.mnio.springbooter.controller;
 
-import net.mnio.jConcurrencyOrchestra.InterruptService;
-import net.mnio.jConcurrencyOrchestra.test.OrchestratedInterruptServiceImpl;
 import net.mnio.jConcurrencyOrchestra.test.Task;
 import net.mnio.springbooter.AbstractConcurrencyTest;
 import net.mnio.springbooter.controller.api.UserCreateDto;
 import net.mnio.springbooter.controller.api.UserLoginDto;
 import net.mnio.springbooter.controller.api.UserUpdateDto;
 import net.mnio.springbooter.persistence.model.User;
-import net.mnio.springbooter.persistence.repositories.UserRepository;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static net.mnio.jConcurrencyOrchestra.test.Step.finish;
+import static net.mnio.jConcurrencyOrchestra.test.Step.until;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 public class UserControllerConcurrencyTest extends AbstractConcurrencyTest {
 
-    @Autowired
-    private UserRepository userRepository;
+    private final UserCreateDto createDto = new UserCreateDto("test1@test.com", "created", "password");
 
-    @Autowired
-    private InterruptService interruptService;
+    private final UserLoginDto loginDto = new UserLoginDto(createDto.getEmail(), createDto.getPassword());
 
     @Test
     public void updateUserTwice() throws Exception {
-        final UserCreateDto createDto = new UserCreateDto("test1@test.com", "created", "password");
-        final UserLoginDto loginDto = new UserLoginDto(createDto.getEmail(), createDto.getPassword());
-        final UserUpdateDto updateDto1 = new UserUpdateDto(createDto.getEmail(), "update1", null, null);
-        final UserUpdateDto updateDto2 = new UserUpdateDto(createDto.getEmail(), "update2", null, null);
-
         final UserControllerUtilWrapper util = new UserControllerUtilWrapper(mvc, mapper);
+        final Task signUp = () -> util.doAndVerifySignUp(createDto);
+        final Task update1 = () -> updateWithConflict(util, "update1");
+        final Task update2 = () -> util.doAndVerifyUpdateUser(util.doAndVerifyLoginSession(loginDto), updateDto("update2"));
 
-        final Task task0SetupUser = () -> {
-            util.doAndVerifySignUp(createDto);
-        };
+        assertTrue(orchestra.start(
+                finish(signUp),
+                until(update1, BEFORE_SAVE), // has loaded the user, but not saved yet
+                finish(update2),             // changes the user in the meantime
+                finish(update1)              // must not overwrite the other change
+        ));
 
-        final Task task1ToBeInterrupted = () -> {
-            final String sessionToken = util.doAndVerifyLoginSession(loginDto);
-            util.doUpdateUser(sessionToken, updateDto1)
-                    .andExpect(status().isConflict())
-                    .andExpect(jsonPath("$.name").value(ObjectOptimisticLockingFailureException.class.getSimpleName()));
-        };
+        final User user = userRepository.findByEmail(createDto.getEmail()).orElseThrow();
+        assertEquals("update2", user.getName());
+        assertEquals(1, user.getVersion());
+    }
 
-        final Task task2CreatingUserSuccessfully = () -> {
-            final String sessionToken = util.doAndVerifyLoginSession(loginDto);
-            util.doAndVerifyUpdateUser(sessionToken, updateDto2);
-        };
+    @Test
+    public void deleteUserWhileUpdating() throws Exception {
+        final UserControllerUtilWrapper util = new UserControllerUtilWrapper(mvc, mapper);
+        final Task signUp = () -> util.doAndVerifySignUp(createDto);
+        final Task update = () -> updateWithConflict(util, "update");
+        final Task delete = () -> util.doAndVerifyDeleteUser(util.doAndVerifyLoginSession(loginDto));
 
-        final boolean success = ((OrchestratedInterruptServiceImpl) interruptService)
-                .start(
-                        task0SetupUser, // interrupted within UserService
-                        task0SetupUser, // but it continues (this task will run until end now)
-                        task1ToBeInterrupted, // interrupted within UserService. but no continue...
-                        task2CreatingUserSuccessfully, // interrupted within UserService
-                        task2CreatingUserSuccessfully // but it continues (this task will run until end now)
-                );
+        assertTrue(orchestra.start(
+                finish(signUp),
+                until(update, BEFORE_SAVE),
+                finish(delete),
+                finish(update) // must not create the user again
+        ));
 
-        assertTrue(success);
+        assertTrue(userRepository.findByEmail(createDto.getEmail()).isEmpty());
+    }
 
-        final User user = userRepository.findByEmail(createDto.getEmail()).get();
-        assertEquals(user.getName(), updateDto2.getName());
-        assertEquals(user.getVersion(), 1);
+    private void updateWithConflict(final UserControllerUtilWrapper util, final String name) throws Exception {
+        util.doUpdateUser(util.doAndVerifyLoginSession(loginDto), updateDto(name))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.name").value(ObjectOptimisticLockingFailureException.class.getSimpleName()));
+    }
+
+    private UserUpdateDto updateDto(final String name) {
+        return new UserUpdateDto(createDto.getEmail(), name, null, null);
     }
 }

@@ -116,97 +116,26 @@ What will happen?
 
 #### Where to interrupt
 
-In [UserService.java#L61](https://github.com/mn-io/spring-booter/blob/main/src/main/java/net/mnio/springbooter/services/user/UserService.java#L61)
-the relevant interruption is located. In production environment this line simple does nothing, 
-in test environment `InterruptService` is injected to be an instance of `OrchestratedInterruptServiceImpl`.
-
-We will interrupt just before saving an user. In sum the overall flow is as follows:
-
-<pre>
-| AuthFilter loads User from DB if Session token is present
-| UserController receives HttpRequest
-|\
-| | UserService::updateUser(user, data) is called 
-| |
-| |> Interruption is called
-| | User is saved to DB and new entity is returned
-|/
-| 
-| UserController builds Http Response and finishes HttpRequest
-</pre>
-
-__NB__: The interruption is triggered by each time as POST and PUT (create and update) will call UserService::updateUser. 
-Therefore if we plan to continue there, the task has to be called next again, as seen below.
-
-### How to create tasks and orchestrate running order.
-
-Test output starts as follows:
-
-`[main] INFO : net.mnio.jConcurrencyOrchestra.test.TaskSchedule - Running order: Thread-4-Task-bd, Thread-4-Task-bd, Thread-5-Task-32, Thread-6-Task-20, Thread-6-Task-20`
-
-First we see the initial [running order](https://github.com/mn-io/spring-booter/blob/main/src/test/java/net/mnio/springbooter/controller/UserControllerConcurrencyTest.java#L54).
-As lambda expressions are used for creating our tasks, we have to match the Thread/Task name to the variables.
-
-| Thread and Task (run time) | Variable name                 |
-| -------------------------- | ----------------------------- |
-| Thread-4-Task-bd           | task0SetupUser                |
-| Thread-5-Task-32           | task1ToBeInterrupted          |
-| Thread-6-Task-20           | task2CreatingUserSuccessfully |
+We interrupt just before a user is saved. Production code does not know about it:
+[AbstractConcurrencyTest.java](https://github.com/mn-io/spring-booter/blob/main/src/test/java/net/mnio/springbooter/AbstractConcurrencyTest.java)
+wraps `UserRepository.save()` and calls the `OrchestratedInterruptServiceImpl` first.
 
 
-As `UserService` interrupts any time and `task0SetupUser` has to be placed twice at the beginning.
-
-According to the flow above, the orchestration looks like this:
+#### How to create tasks and orchestrate running order
 
 <pre>
-o 1.) Thread-4-Task-bd/task0SetupUser: start
-| > Interrupts in UserService
-| continue
-x finish 
-
-  o 2.)  Thread-5-Task-32/task1ToBeInterrupted: start
-  | > Interrupts in UserService
-  . waiting...
-  .
-  . o 3.) Thread-6-Task-20/task2CreatingUserSuccessfully: start
-  . | > Interrupts in UserService
-  . | continue
-  . x finish
-  .
-  | 4.) continue
-  x finish with db execption
+finish(signUp)                  o creates the user
+                                x
+until(update1, BEFORE_SAVE)     o loads the user
+                                . waiting...
+finish(update2)                 . o loads and saves the user
+                                . x
+finish(update1)                 | tries to save an outdated user
+                                x finishes with http status 409
 </pre>
 
-1.)
- - `[Thread-4-Task-bd] DEBUG: net.mnio.springbooter.bootstrap.filter.LogFilter - Incoming request: http://localhost/users (POST)`
-
- - `[Thread-4-Task-bd] INFO : net.mnio.jConcurrencyOrchestra.test.OrchestratedInterruptServiceImpl - 1. time for thread - Interruption 'Before saving user 'created'' called`
-
- - `[Thread-4-Task-bd] INFO : net.mnio.jConcurrencyOrchestra.test.OrchestratedInterruptServiceImpl - 1. time for thread - Continue from interruption 'Before saving user 'created''`
-
-2.) 
- - `[Thread-5-Task-32] DEBUG: net.mnio.springbooter.bootstrap.filter.LogFilter - Incoming request: http://localhost/users/me (PUT)`
-
- - `[Thread-5-Task-32] INFO : net.mnio.jConcurrencyOrchestra.test.OrchestratedInterruptServiceImpl - 1. time for thread - Interruption 'Before saving user 'update1'' called`
-
-
-3.) 
- - `[Thread-6-Task-20] DEBUG: net.mnio.springbooter.bootstrap.filter.LogFilter - Incoming request: http://localhost/users/me (PUT)`
-
- - `[Thread-6-Task-20] INFO : net.mnio.jConcurrencyOrchestra.test.OrchestratedInterruptServiceImpl - 1. time for thread - Interruption 'Before saving user 'update2'' called`
-
- - `[Thread-6-Task-20] INFO : net.mnio.jConcurrencyOrchestra.test.OrchestratedInterruptServiceImpl - 1. time for thread - Continue from interruption 'Before saving user 'update2''`
-
-4.) 
- - `[Thread-5-Task-32] INFO : net.mnio.jConcurrencyOrchestra.test.OrchestratedInterruptServiceImpl - 1. time for thread - Continue from interruption 'Before saving user 'update1''`
-
- - `[Thread-5-Task-32] DEBUG: net.mnio.springbooter.controller.error.ErrorHandlerComponent - ObjectOptimisticLockingFailureException (exception id: GORQaSGR, http status: 409 Conflict)`
-
- - `org.springframework.orm.ObjectOptimisticLockingFailureException: Object of class [net.mnio.springbooter.persistence.model.User] with identifier [ac3ecb81-b141-4ae9-a81d-67231210c817]: optimistic locking failed; nested exception is org.hibernate.StaleObjectStateException: Row was updated or deleted by another transaction (or unsaved-value mapping was incorrect) : [net.mnio.springbooter.persistence.model.User#ac3ecb81-b141-4ae9-a81d-67231210c817]`
-
-
-__NB__: After the running order is done the first time the tasks will be finished in the order as they first occurred. 
-`task0SetupUser` has finished, therefore `task1ToBeInterrupted` continues without being placed in running order again.
+The first write wins, the second one gets an `ObjectOptimisticLockingFailureException`.
+The same way we test that a user, who is deleted during an update, is not created again.
 
 
 ## FAQ

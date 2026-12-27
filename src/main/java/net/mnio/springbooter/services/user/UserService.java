@@ -1,6 +1,5 @@
 package net.mnio.springbooter.services.user;
 
-import net.mnio.jConcurrencyOrchestra.InterruptService;
 import net.mnio.springbooter.controller.api.UserCreateDto;
 import net.mnio.springbooter.controller.api.UserUpdateDto;
 import net.mnio.springbooter.persistence.model.User;
@@ -28,9 +27,6 @@ public class UserService {
 
     @Autowired
     private UserSessionRepository userSessionRepository;
-
-    @Autowired
-    private InterruptService interruptService;
 
     public Page<User> findAll(final Pageable pageable) {
         return userRepository.findAll(pageable);
@@ -86,7 +82,6 @@ public class UserService {
             user.setPassword(PasswordUtil.hashPasswordWithSalt(newPassword));
         }
 
-        interruptService.interrupt(String.format("Before saving user '%s'", user.getName()));
         return userRepository.save(user);
     }
 

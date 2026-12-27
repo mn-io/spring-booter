@@ -2,7 +2,6 @@ package net.mnio.springbooter;
 
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.json.JsonMapper;
-import net.mnio.jConcurrencyOrchestra.InterruptService;
 import net.mnio.springbooter.persistence.model.User;
 import net.mnio.springbooter.persistence.model.UserSession;
 import net.mnio.springbooter.persistence.repositories.UserRepository;
@@ -57,12 +56,6 @@ public abstract class AbstractUnitTest {
             final UserRepository mock = mock(UserRepository.class);
             when(mock.save(any(User.class))).thenAnswer(returnsFirstArg());
             return mock;
-        }
-
-        @Bean
-        InterruptService interruptService() {
-            return new InterruptService() {
-            };
         }
 
         @Bean
