@@ -1,9 +1,11 @@
 package net.mnio.springbooter.bootstrap.filter;
 
+import net.mnio.springbooter.bootstrap.session.PermitAdmin;
 import net.mnio.springbooter.bootstrap.session.PermitPublic;
 import net.mnio.springbooter.bootstrap.session.UserSessionContext;
 import net.mnio.springbooter.controller.error.exceptions.BadRequestMappingException;
 import net.mnio.springbooter.controller.error.exceptions.UnauthorizedHttpException;
+import net.mnio.springbooter.controller.error.exceptions.UserForbiddenHttpException;
 import net.mnio.springbooter.persistence.model.UserSession;
 import net.mnio.springbooter.persistence.repositories.UserSessionRepository;
 import net.mnio.springbooter.util.log.Log;
@@ -22,9 +24,7 @@ import jakarta.servlet.*;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
-import java.lang.reflect.Method;
-import java.util.HashMap;
-import java.util.Map;
+import java.lang.annotation.Annotation;
 import java.util.Optional;
 
 @Component
@@ -32,8 +32,6 @@ import java.util.Optional;
 public class AuthFilter implements Filter {
 
     public static final String HEADER_NAME_SESSION_TOKEN = "X-Session-Token";
-
-    private static final Map<Method, Boolean> PERMIT_CACHE = new HashMap<>(1);
 
     @Log
     private Logger log;
@@ -76,7 +74,7 @@ public class AuthFilter implements Filter {
             return;
         }
 
-        final boolean isPublicMethod = hasPublicAnnotation(handler);
+        final boolean isPublicMethod = hasAnnotation(handler, PermitPublic.class);
         if (isPublicMethod) {
             chain.doFilter(httpRequest, httpResponse);
             return;
@@ -95,6 +93,11 @@ public class AuthFilter implements Filter {
                 return;
             }
 
+            if (hasAnnotation(handler, PermitAdmin.class) && !userSession.get().getUser().isAdmin()) {
+                handlerExceptionResolver.resolveException(httpRequest, httpResponse, null, new UserForbiddenHttpException());
+                return;
+            }
+
             chain.doFilter(httpRequest, httpResponse);
         } finally {
             // threads are reused, the session must never be left behind
@@ -102,14 +105,7 @@ public class AuthFilter implements Filter {
         }
     }
 
-    private static boolean hasPublicAnnotation(final HandlerExecutionChain handler) {
-        final Method method = ((HandlerMethod) handler.getHandler()).getMethod();
-        Boolean hasAnnotation = PERMIT_CACHE.get(method);
-        if (hasAnnotation == null) {
-            final PermitPublic permission = method.getDeclaredAnnotation(PermitPublic.class);
-            hasAnnotation = permission != null;
-            PERMIT_CACHE.put(method, hasAnnotation);
-        }
-        return hasAnnotation;
+    private static boolean hasAnnotation(final HandlerExecutionChain handler, final Class<? extends Annotation> annotation) {
+        return ((HandlerMethod) handler.getHandler()).hasMethodAnnotation(annotation);
     }
 }

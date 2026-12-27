@@ -1,6 +1,7 @@
 package net.mnio.springbooter.controller;
 
 import net.mnio.springbooter.AbstractIntegrationTest;
+import net.mnio.springbooter.bootstrap.filter.AuthFilter;
 import net.mnio.springbooter.controller.api.UserCreateOrUpdateDto;
 import net.mnio.springbooter.controller.api.UserLoginDto;
 import net.mnio.springbooter.persistence.repositories.UserRepository;
@@ -11,6 +12,9 @@ import org.springframework.beans.factory.annotation.Autowired;
 import java.util.HashSet;
 import java.util.Set;
 
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 
@@ -49,6 +53,21 @@ public class UserUseCaseIntegrationTest extends AbstractIntegrationTest {
 
         assertEquals(userCountBefore + 1, userRepository.count());
         assertEquals(sessionCountBefore, userSessionRepository.count());
+    }
+
+    @Test
+    public void onlyAdminsListUsers() throws Exception {
+        final UserCreateOrUpdateDto createDto = new UserCreateOrUpdateDto("test1@test.com", "TestiMcTestFace", "password");
+        final UserControllerUtilWrapper util = new UserControllerUtilWrapper(mvc, mapper);
+        util.doAndVerifySignUp(createDto);
+        final String userToken = util.doAndVerifyLoginSession(new UserLoginDto(createDto.getEmail(), createDto.getPassword()));
+        final String adminToken = util.doAndVerifyLoginSession(new UserLoginDto("alice@alice.com", "alice"));
+
+        mvc.perform(get("/users")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/users").header(AuthFilter.HEADER_NAME_SESSION_TOKEN, userToken)).andExpect(status().isForbidden());
+        mvc.perform(get("/users").header(AuthFilter.HEADER_NAME_SESSION_TOKEN, adminToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(2));
     }
 
     @Test

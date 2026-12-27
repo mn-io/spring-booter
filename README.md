@@ -42,6 +42,18 @@ take a look at the integration tests in [UserUseCaseIntegrationTest.java](https:
 IntelliJ works well with Spring and Spring Actuator, therefore you can check out the 'Run Dashbord'.
 
 
+
+### Permissions
+
+| Annotation at endpoint | Available for                              |
+| ---------------------- | ------------------------------------------ |
+| none                   | logged in users                            |
+| `@PermitPublic`        | everyone                                   |
+| `@PermitAdmin`         | users with `admin` set in table `user`     |
+
+There is no endpoint to make somebody an admin, run `UPDATE user SET admin = TRUE WHERE email = '...'`. In development Alice is an admin.
+
+
 ## Testing
 
 As a demo project we are going to demonstrate how different tests can be written. 

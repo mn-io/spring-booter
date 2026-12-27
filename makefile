@@ -39,7 +39,7 @@ api-hello-world:
 	curl -s ${HOST}/hello/world | jq
 
 api-users-list:
-	curl -s ${HOST}/users | jq
+	curl -s -H ${HEADER_SESSION} ${HOST}/users | jq
 
 api-user-signup:
 	curl -s -d '{"email":"bob@gmail.com", "name":"Bob", "password": "bob"}' -H ${HEADER_JSON} -X POST ${HOST}/users | jq

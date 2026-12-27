@@ -1,5 +1,6 @@
 package net.mnio.springbooter.controller;
 
+import net.mnio.springbooter.bootstrap.session.PermitAdmin;
 import net.mnio.springbooter.bootstrap.session.PermitPublic;
 import net.mnio.springbooter.bootstrap.session.UserSessionContext;
 import net.mnio.springbooter.controller.api.UserCreateOrUpdateDto;
@@ -29,7 +30,7 @@ public class UserController {
         return ResponseEntity.ok(UserDto.build(user));
     }
 
-    @PermitPublic
+    @PermitAdmin
     @RequestMapping(method = RequestMethod.GET)
     public ResponseEntity<Page<UserDto>> listAll(final Pageable pageable) {
         final Page<User> page = userService.findAll(pageable);

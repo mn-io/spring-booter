@@ -36,3 +36,7 @@ ALTER TABLE user_session
 
 ALTER TABLE user_session
     ADD CONSTRAINT UKfc0y1f6pxscc6hn7ajw4xl9n6 FOREIGN KEY (user_id) REFERENCES user (id) ON DELETE CASCADE;
+
+-- changeset mn-io:0-2
+ALTER TABLE user
+    ADD COLUMN admin BOOLEAN DEFAULT FALSE NOT NULL;

@@ -21,6 +21,9 @@ public class User extends AbstractEntity {
 
     private String name;
 
+    @Column(nullable = false)
+    private boolean admin;
+
     public String getEmail() {
         return email;
     }
@@ -35,6 +38,14 @@ public class User extends AbstractEntity {
 
     public void setPassword(final String pwdHash) {
         this.password = pwdHash;
+    }
+
+    public boolean isAdmin() {
+        return admin;
+    }
+
+    public void setAdmin(final boolean admin) {
+        this.admin = admin;
     }
 
     public String getName() {

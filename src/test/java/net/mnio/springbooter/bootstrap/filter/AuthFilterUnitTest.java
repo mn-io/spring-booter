@@ -1,6 +1,7 @@
 package net.mnio.springbooter.bootstrap.filter;
 
 import net.mnio.springbooter.AbstractUnitTest;
+import net.mnio.springbooter.bootstrap.session.PermitAdmin;
 import net.mnio.springbooter.bootstrap.session.PermitPublic;
 import net.mnio.springbooter.bootstrap.session.UserSessionContext;
 import net.mnio.springbooter.controller.error.exceptions.UnauthorizedHttpException;
@@ -34,6 +35,7 @@ public class AuthFilterUnitTest extends AbstractUnitTest {
 
     private static final String REQUEST_MAPPING_ROOT = "/authFilterTest";
     private static final String REQUEST_MAPPING_PUBLIC = "/public";
+    private static final String REQUEST_MAPPING_ADMIN = "/admin";
     private static final String REQUEST_MAPPING_PRIVATE = "/private";
     private final String REQUEST_PARAM_VALUE = "test";
     private final String REQUEST_PARAM = "?echo=" + REQUEST_PARAM_VALUE;
@@ -89,6 +91,19 @@ public class AuthFilterUnitTest extends AbstractUnitTest {
     }
 
     @Test
+    public void isAdminOnly() throws Exception {
+        final UserSession userSession = createSession();
+        final MockHttpServletRequestBuilder request = get(REQUEST_MAPPING_ROOT + REQUEST_MAPPING_ADMIN)
+                .header(AuthFilter.HEADER_NAME_SESSION_TOKEN, userSession.getToken());
+
+        mvc.perform(get(REQUEST_MAPPING_ROOT + REQUEST_MAPPING_ADMIN)).andExpect(status().isUnauthorized());
+        mvc.perform(request).andExpect(status().isForbidden());
+
+        userSession.getUser().setAdmin(true);
+        mvc.perform(request).andExpect(status().isOk());
+    }
+
+    @Test
     public void clearsSessionIfRequestFails() {
         final UserSession userSession = createSession();
 
@@ -125,6 +140,12 @@ public class AuthFilterUnitTest extends AbstractUnitTest {
         @RequestMapping(value = REQUEST_MAPPING_PUBLIC, method = RequestMethod.GET)
         public ResponseEntity<String> isPublic(@RequestParam String echo) {
             return ResponseEntity.ok().body(echo);
+        }
+
+        @PermitAdmin
+        @RequestMapping(value = REQUEST_MAPPING_ADMIN, method = RequestMethod.GET)
+        public ResponseEntity<Void> isAdmin() {
+            return ResponseEntity.ok().build();
         }
 
         @RequestMapping(value = REQUEST_MAPPING_PRIVATE, method = RequestMethod.GET)
