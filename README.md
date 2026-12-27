@@ -37,7 +37,7 @@ The application output is intend to be expressive and mostly self explaining. Pl
 We are providing SwaggerUI, therefore open http://localhost:8080/swagger-ui.html to explore all endpoints.
 
 Some endpoints are mapped within `makefile` - feel free to run them. For a basic understanding what use cases are covered 
-take a look at the integration tests in [UserUseCaseIntegrationTest.java](https://github.com/mn-io/spring-booter/blob/master/src/test/java/net/mnio/springbooter/controller/UserUseCaseIntegrationTest.java).
+take a look at the integration tests in [UserUseCaseIntegrationTest.java](https://github.com/mn-io/spring-booter/blob/main/src/test/java/net/mnio/springbooter/controller/UserUseCaseIntegrationTest.java).
 
 IntelliJ works well with Spring and Spring Actuator, therefore you can check out the 'Run Dashbord'.
 
@@ -92,7 +92,7 @@ a rollback cleans up everything within a transaction?
 Therefore [jConcurrencyOrchestra](https://github.com/mn-io/jConcurrencyOrchestra) was created and is used here.
 
 
-A implementation can be seen in [UserServiceConcurrencyTest.java](https://github.com/mn-io/spring-booter/blob/master/src/test/java/net/mnio/springbooter/services/user/UserServiceConcurrencyTest.java).
+A implementation can be seen in [UserControllerConcurrencyTest.java](https://github.com/mn-io/spring-booter/blob/main/src/test/java/net/mnio/springbooter/controller/UserControllerConcurrencyTest.java).
 This code in combination with the test library documentation should be self explaining. 
 
 
@@ -103,7 +103,7 @@ What will happen?
 
 #### Where to interrupt
 
-In [UserService.java#L61](https://github.com/mn-io/spring-booter/blob/master/src/main/java/net/mnio/springbooter/services/user/UserService.java#L61)
+In [UserService.java#L61](https://github.com/mn-io/spring-booter/blob/main/src/main/java/net/mnio/springbooter/services/user/UserService.java#L61)
 the relevant interruption is located. In production environment this line simple does nothing, 
 in test environment `InterruptService` is injected to be an instance of `OrchestratedInterruptServiceImpl`.
 
@@ -131,7 +131,7 @@ Test output starts as follows:
 
 `[main] INFO : net.mnio.jConcurrencyOrchestra.test.TaskSchedule - Running order: Thread-4-Task-bd, Thread-4-Task-bd, Thread-5-Task-32, Thread-6-Task-20, Thread-6-Task-20`
 
-First we see the initial [running order](https://github.com/mn-io/spring-booter/blob/master/src/test/java/net/mnio/springbooter/controller/UserControllerConcurrencyTest.java#L54).
+First we see the initial [running order](https://github.com/mn-io/spring-booter/blob/main/src/test/java/net/mnio/springbooter/controller/UserControllerConcurrencyTest.java#L54).
 As lambda expressions are used for creating our tasks, we have to match the Thread/Task name to the variables.
 
 | Thread and Task (run time) | Variable name                 |
