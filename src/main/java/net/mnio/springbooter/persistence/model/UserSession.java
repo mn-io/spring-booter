@@ -4,7 +4,8 @@ import net.mnio.springbooter.util.security.RandomUtil;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
-import jakarta.persistence.OneToOne;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
 
 @Entity
 public class UserSession extends AbstractEntity {
@@ -12,7 +13,8 @@ public class UserSession extends AbstractEntity {
     @Column(unique = true, nullable = false)
     private String token;
 
-    @OneToOne
+    @ManyToOne
+    @JoinColumn(nullable = false)
     private User user;
 
     public String getToken() {

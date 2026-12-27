@@ -220,8 +220,3 @@ __NB__: After the running order is done the first time the tasks will be finishe
  
  ... but do not do crypto yourself!
 - of course not: this project is using Apache Shiro
-
-
-## Open points
-
-- liquibase diff (see makefile) fails with NPE.
