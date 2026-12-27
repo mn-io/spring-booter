@@ -7,9 +7,12 @@ import net.mnio.springbooter.controller.error.exceptions.UnauthorizedHttpExcepti
 import net.mnio.springbooter.persistence.model.User;
 import net.mnio.springbooter.persistence.model.UserSession;
 import net.mnio.springbooter.persistence.repositories.UserSessionRepository;
+import jakarta.servlet.ServletException;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
+import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestMethod;
@@ -18,7 +21,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.Optional;
 
-import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultHandlers.print;
@@ -37,6 +40,9 @@ public class AuthFilterUnitTest extends AbstractUnitTest {
 
     @Autowired
     private UserSessionRepository userSessionRepository;
+
+    @Autowired
+    private AuthFilter authFilter;
 
     @Test
     public void isPublic() throws Exception {
@@ -69,11 +75,7 @@ public class AuthFilterUnitTest extends AbstractUnitTest {
 
     @Test
     public void isNonPublicWithCorrectToken() throws Exception {
-        final User user = new User();
-        final UserSession userSession = new UserSession();
-        userSession.generateToken();
-        userSession.setUser(user);
-        when(userSessionRepository.findByToken(userSession.getToken())).thenReturn(Optional.of(userSession));
+        final UserSession userSession = createSession();
 
         final MockHttpServletRequestBuilder request = get(REQUEST_MAPPING_ROOT + REQUEST_MAPPING_PRIVATE + REQUEST_PARAM)
                 .header(AuthFilter.HEADER_NAME_SESSION_TOKEN, userSession.getToken());
@@ -87,10 +89,32 @@ public class AuthFilterUnitTest extends AbstractUnitTest {
     }
 
     @Test
+    public void clearsSessionIfRequestFails() {
+        final UserSession userSession = createSession();
+
+        final MockHttpServletRequest request = new MockHttpServletRequest("GET", REQUEST_MAPPING_ROOT + REQUEST_MAPPING_PRIVATE);
+        request.addHeader(AuthFilter.HEADER_NAME_SESSION_TOKEN, userSession.getToken());
+        assertThrows(ServletException.class, () -> authFilter.doFilter(request, new MockHttpServletResponse(), (req, res) -> {
+            assertNotNull(UserSessionContext.getSession());
+            throw new ServletException("e.g. broken multipart request");
+        }));
+
+        assertNull(UserSessionContext.getSession());
+    }
+
+    @Test
     public void isNotFound() throws Exception {
         mvc.perform(get(REQUEST_MAPPING_ROOT + "/notFound"))
                 .andDo(print())
                 .andExpect(status().isNotFound());
+    }
+
+    private UserSession createSession() {
+        final UserSession userSession = new UserSession();
+        userSession.generateToken();
+        userSession.setUser(new User());
+        when(userSessionRepository.findByToken(userSession.getToken())).thenReturn(Optional.of(userSession));
+        return userSession;
     }
 
     @RestController

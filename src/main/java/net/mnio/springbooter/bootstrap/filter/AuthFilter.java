@@ -88,13 +88,18 @@ public class AuthFilter implements Filter {
             return;
         }
 
-        final Optional<UserSession> userSession = UserSessionContext.buildInstance(userSessionRepository, sessionToken);
-        if (userSession.isEmpty()) {
-            handlerExceptionResolver.resolveException(httpRequest, httpResponse, null, new UnauthorizedHttpException());
-            return;
-        }
+        try {
+            final Optional<UserSession> userSession = UserSessionContext.buildInstance(userSessionRepository, sessionToken);
+            if (userSession.isEmpty()) {
+                handlerExceptionResolver.resolveException(httpRequest, httpResponse, null, new UnauthorizedHttpException());
+                return;
+            }
 
-        chain.doFilter(httpRequest, httpResponse);
+            chain.doFilter(httpRequest, httpResponse);
+        } finally {
+            // threads are reused, the session must never be left behind
+            UserSessionContext.clear();
+        }
     }
 
     private static boolean hasPublicAnnotation(final HandlerExecutionChain handler) {
