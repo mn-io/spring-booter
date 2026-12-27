@@ -15,6 +15,11 @@ public interface UserSessionRepository extends AbstractRepository<UserSession> {
 
     @Transactional
     @Modifying
+    @Query("delete from UserSession s where s.id = :id")
+    void deleteSession(final String id);
+
+    @Transactional
+    @Modifying
     @Query("delete from UserSession s where s.created <= :created")
     void deleteCreatedUntil(final Date created);
 

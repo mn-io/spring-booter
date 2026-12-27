@@ -7,10 +7,7 @@ import net.mnio.springbooter.util.log.Log;
 import org.slf4j.Logger;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.resilience.annotation.Retryable;
 import org.springframework.stereotype.Service;
-
-import jakarta.persistence.OptimisticLockException;
 
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
@@ -49,10 +46,11 @@ public class UserSessionService {
         return saved;
     }
 
-    @Retryable(includes = OptimisticLockException.class, maxRetries = 2)
+    /**
+     * Does nothing if session is already destroyed, e.g. by a logout at the same time.
+     */
     public void destroySession(final UserSession session) {
-        final String email = session.getUser().getEmail();
-        userSessionRepository.delete(session);
-        log.debug("Session destroyed for user {}", email);
+        userSessionRepository.deleteSession(session.getId());
+        log.debug("Session destroyed for user {}", session.getUser().getEmail());
     }
 }

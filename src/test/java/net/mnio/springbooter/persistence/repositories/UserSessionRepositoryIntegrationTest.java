@@ -10,6 +10,7 @@ import org.springframework.util.ReflectionUtils;
 
 import static net.mnio.springbooter.TestUtil.createUser;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
 
 public class UserSessionRepositoryIntegrationTest extends AbstractIntegrationTest {
@@ -103,6 +104,21 @@ public class UserSessionRepositoryIntegrationTest extends AbstractIntegrationTes
         userSessionRepository.delete(userSession);
         assertEquals(userCountBefore + 1, userRepository.count());
         assertEquals(sessionCountBefore, userSessionRepository.count());
+    }
+
+    @Test
+    public void deleteSessionTwice() {
+        final User user = createUser("email", "name", "pwd");
+        final UserSession userSession = new UserSession();
+        userSession.setUser(user);
+        userSession.generateToken();
+        userRepository.save(user);
+        userSessionRepository.save(userSession);
+
+        userSessionRepository.deleteSession(userSession.getId());
+        userSessionRepository.deleteSession(userSession.getId());
+
+        assertTrue(userSessionRepository.findById(userSession.getId()).isEmpty());
     }
 
     private void overwriteToken(final UserSession userSession, final String value) {
