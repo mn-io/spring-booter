@@ -19,6 +19,12 @@ mvn-tree:
 mvn-run:
 	mvn spring-boot:run
 
+# Runs all tests in docker, neither a local JDK nor a database is needed
+DOCKER_TEST = docker compose -f docker-compose.test.yml
+
+docker-test:
+	@trap '$(DOCKER_TEST) down' EXIT; $(DOCKER_TEST) run --rm tests
+
 
 # NB: install curl and jq
 

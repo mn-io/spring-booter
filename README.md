@@ -46,6 +46,8 @@ IntelliJ works well with Spring and Spring Actuator, therefore you can check out
 
 As a demo project we are going to demonstrate how different tests can be written. 
 
+Run `make docker-test` to execute all tests in docker, including the database. No local JDK or MariaDB is needed.
+
 In general test coverage is quite high. (Sorry, but I was too lazy to setup SureFire with SonarCube, etc.)
 
 | Element       | Class %     | Method %     | Line %       |

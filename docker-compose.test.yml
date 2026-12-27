@@ -1,0 +1,30 @@
+# Runs all tests against a throwaway MariaDB, see `make docker-test`
+services:
+  db:
+    image: mariadb:10.11
+    environment:
+      MARIADB_ROOT_PASSWORD: root
+      MARIADB_DATABASE: springbooter_test
+      MARIADB_USER: springboot_test_user
+      MARIADB_PASSWORD: password
+    tmpfs: /var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 2s
+      retries: 30
+
+  tests:
+    image: maven:3.9-eclipse-temurin-25
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mariadb://db:3306/springbooter_test
+    volumes:
+      - .:/src:ro
+      - m2:/root/.m2
+    # work on a copy, so that no build output ends up in the project directory
+    command: sh -c "cp -r /src /app && cd /app && mvn -B -ntp clean package"
+
+volumes:
+  m2:
