@@ -8,13 +8,20 @@ import net.mnio.springbooter.persistence.repositories.UserSessionRepository;
 import net.mnio.springbooter.util.security.PasswordUtil;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.mockito.MockedStatic;
 import org.springframework.beans.factory.annotation.Autowired;
+
+import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.startsWith;
+import static org.mockito.Mockito.CALLS_REAL_METHODS;
+import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -67,6 +74,22 @@ public class UserServiceUnitTest extends AbstractUnitTest {
     public void dontCreateUserWithEmptyPassword() {
         final UserCreateDto dto = new UserCreateDto("email", "", "");
         assertThrows(IllegalArgumentException.class, () -> userService.createUser(dto));
+    }
+
+    @Test
+    public void authenticateChecksPasswordForUnknownUserToo() {
+        final User user = new User();
+        user.setPassword(PasswordUtil.hashPasswordWithSalt("password"));
+        when(userRepository.findByEmail("known")).thenReturn(Optional.of(user));
+        when(userRepository.findByEmail("unknown")).thenReturn(Optional.empty());
+
+        assertEquals(Optional.of(user), userService.authenticate("known", "password"));
+        assertEquals(Optional.empty(), userService.authenticate("known", "wrong"));
+
+        try (MockedStatic<PasswordUtil> passwordUtil = mockStatic(PasswordUtil.class, CALLS_REAL_METHODS)) {
+            assertEquals(Optional.empty(), userService.authenticate("unknown", "password"));
+            passwordUtil.verify(() -> PasswordUtil.checkPassword(eq("password"), startsWith("$shiro2$argon2id$")));
+        }
     }
 
     @Test

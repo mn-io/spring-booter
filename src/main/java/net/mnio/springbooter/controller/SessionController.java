@@ -19,7 +19,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.util.Optional;
 
 @RestController
 @RequestMapping("/session")
@@ -42,25 +41,16 @@ public class SessionController {
     @RequestMapping(method = RequestMethod.POST)
     public ResponseEntity<UserDto> login(@RequestBody final UserLoginDto dto) {
         final String email = dto.getEmail();
-        final Optional<User> user = userService.findByEmail(email);
-        if (user.isEmpty()) {
-            log.debug("User {} not found", email);
-            throw new UserForbiddenHttpException();
-        }
+        final User user = userService.authenticate(email, dto.getPassword()).orElseThrow(() -> {
+            log.debug("Login failed for {}", email);
+            return new UserForbiddenHttpException();
+        });
 
-        final String password = dto.getPassword();
-        final User userFound = user.get();
-        final boolean pwdOk = userService.checkPassword(userFound, password);
-        if (!pwdOk) {
-            log.debug("User {} with wrong password", email);
-            throw new UserForbiddenHttpException();
-        }
-
-        final UserSession session = userSessionService.createSession(userFound);
+        final UserSession session = userSessionService.createSession(user);
 
         return ResponseEntity.ok()
                 .header(AuthFilter.HEADER_NAME_SESSION_TOKEN, session.getToken())
-                .body(UserDto.build(userFound));
+                .body(UserDto.build(user));
     }
 
     @RequestMapping(method = RequestMethod.DELETE)

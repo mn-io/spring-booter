@@ -8,6 +8,7 @@ import net.mnio.springbooter.persistence.model.UserSession;
 import net.mnio.springbooter.persistence.repositories.UserRepository;
 import net.mnio.springbooter.persistence.repositories.UserSessionRepository;
 import net.mnio.springbooter.util.security.PasswordUtil;
+import net.mnio.springbooter.util.security.RandomUtil;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
@@ -19,6 +20,8 @@ import java.util.Optional;
 
 @Service
 public class UserService {
+
+    private static final String HASH_FOR_UNKNOWN_USER = PasswordUtil.hashPasswordWithSalt(RandomUtil.generateToken());
 
     @Autowired
     private UserRepository userRepository;
@@ -43,6 +46,16 @@ public class UserService {
         }
 
         return save(new User(), dto.getEmail(), dto.getName(), dto.getPassword());
+    }
+
+    /**
+     * Takes the same time for unknown users, otherwise it would reveal which users exist.
+     */
+    public Optional<User> authenticate(final String email, final String plaintextPassword) {
+        final Optional<User> user = findByEmail(email);
+        final String hash = user.map(User::getPassword).orElse(HASH_FOR_UNKNOWN_USER);
+        final boolean isCorrect = PasswordUtil.checkPassword(plaintextPassword, hash);
+        return user.filter(u -> isCorrect);
     }
 
     public boolean checkPassword(final User user, final String plaintextPassword) {
