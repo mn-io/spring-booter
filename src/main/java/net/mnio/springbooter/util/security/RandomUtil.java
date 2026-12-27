@@ -8,10 +8,10 @@ public final class RandomUtil {
     }
 
     public static String generateToken() {
-        return RandomStringUtils.randomAlphanumeric(40);
+        return RandomStringUtils.secure().nextAlphanumeric(40);
     }
 
     public static String generateExceptionId() {
-        return RandomStringUtils.randomAlphanumeric(8);
+        return RandomStringUtils.secure().nextAlphanumeric(8);
     }
 }
