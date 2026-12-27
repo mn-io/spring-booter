@@ -23,6 +23,8 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultHandlers.print;
@@ -86,7 +88,7 @@ public class AuthFilterUnitTest extends AbstractUnitTest {
                 .andExpect(status().isOk())
                 .andExpect(content().string(REQUEST_PARAM_VALUE));
 
-        verify(userSessionRepository, times(1)).findByToken(userSession.getToken());
+        verify(userSessionRepository, times(1)).findByTokenAndCreatedAfter(eq(userSession.getToken()), any());
         assertNull(UserSessionContext.getSession());
     }
 
@@ -145,7 +147,7 @@ public class AuthFilterUnitTest extends AbstractUnitTest {
         final UserSession userSession = new UserSession();
         userSession.generateToken();
         userSession.setUser(new User());
-        when(userSessionRepository.findByToken(userSession.getToken())).thenReturn(Optional.of(userSession));
+        when(userSessionRepository.findByTokenAndCreatedAfter(eq(userSession.getToken()), any())).thenReturn(Optional.of(userSession));
         return userSession;
     }
 

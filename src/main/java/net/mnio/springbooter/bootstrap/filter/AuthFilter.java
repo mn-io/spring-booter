@@ -7,7 +7,7 @@ import net.mnio.springbooter.controller.error.exceptions.BadRequestMappingExcept
 import net.mnio.springbooter.controller.error.exceptions.UnauthorizedHttpException;
 import net.mnio.springbooter.controller.error.exceptions.UserForbiddenHttpException;
 import net.mnio.springbooter.persistence.model.UserSession;
-import net.mnio.springbooter.persistence.repositories.UserSessionRepository;
+import net.mnio.springbooter.services.user.UserSessionService;
 import net.mnio.springbooter.util.log.Log;
 import org.slf4j.Logger;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -37,7 +37,7 @@ public class AuthFilter implements Filter {
     private Logger log;
 
     @Autowired
-    private UserSessionRepository userSessionRepository;
+    private UserSessionService userSessionService;
 
     @Autowired
     private RequestMappingHandlerMapping requestMappingHandlerMapping;
@@ -72,11 +72,12 @@ public class AuthFilter implements Filter {
         }
 
         try {
-            final Optional<UserSession> userSession = UserSessionContext.buildInstance(userSessionRepository, sessionToken);
+            final Optional<UserSession> userSession = userSessionService.findValidSession(sessionToken);
             if (userSession.isEmpty()) {
                 handlerExceptionResolver.resolveException(httpRequest, httpResponse, null, new UnauthorizedHttpException());
                 return;
             }
+            UserSessionContext.setSession(userSession.get());
 
             if (isAdminOnly(handler) && !userSession.get().getUser().isAdmin()) {
                 handlerExceptionResolver.resolveException(httpRequest, httpResponse, null, new UserForbiddenHttpException());

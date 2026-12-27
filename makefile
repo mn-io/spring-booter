@@ -30,6 +30,7 @@ docker-test:
 
 HOST = http://localhost:8080
 
+# expires after 24 hours, then use api-session-login and add SESSION_TOKEN=... to your command
 SESSION_TOKEN = "alice-session-token"
 
 HEADER_SESSION = "X-Session-Token: ${SESSION_TOKEN}"

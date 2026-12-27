@@ -5,11 +5,15 @@ import net.mnio.springbooter.bootstrap.filter.AuthFilter;
 import net.mnio.springbooter.controller.api.UserCreateDto;
 import net.mnio.springbooter.controller.api.UserLoginDto;
 import net.mnio.springbooter.controller.api.UserUpdateDto;
+import net.mnio.springbooter.persistence.model.UserSession;
 import net.mnio.springbooter.persistence.repositories.UserRepository;
 import net.mnio.springbooter.persistence.repositories.UserSessionRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
+import java.util.Date;
 import java.util.HashSet;
 import java.util.Set;
 
@@ -18,6 +22,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /*
  * Testing business use cases end to end.
@@ -88,6 +93,40 @@ public class UserUseCaseIntegrationTest extends AbstractIntegrationTest {
 
         util.doAndVerifyUpdateUser(sessionToken, new UserUpdateDto(createDto.getEmail(), "name", "new password", createDto.getPassword()));
         util.doAndVerifyLoginSession(new UserLoginDto(createDto.getEmail(), "new password"));
+    }
+
+    @Test
+    public void passwordChangeDestroysOtherSessions() throws Exception {
+        final UserCreateDto createDto = new UserCreateDto("test1@test.com", "TestiMcTestFace", "password");
+        final UserLoginDto loginDto = new UserLoginDto(createDto.getEmail(), createDto.getPassword());
+        final UserControllerUtilWrapper util = new UserControllerUtilWrapper(mvc, mapper);
+        util.doAndVerifySignUp(createDto);
+        final String currentToken = util.doAndVerifyLoginSession(loginDto);
+        final String otherToken = util.doAndVerifyLoginSession(loginDto);
+        final String aliceToken = util.doAndVerifyLoginSession(new UserLoginDto("alice@alice.com", "alice"));
+
+        util.doAndVerifyUpdateUser(currentToken, new UserUpdateDto(createDto.getEmail(), "name", null, null));
+        util.doAndVerifyGetUser(otherToken, "name", createDto.getEmail());
+
+        util.doAndVerifyUpdateUser(currentToken, new UserUpdateDto(createDto.getEmail(), "name", "new password", createDto.getPassword()));
+        util.doAndVerifyGetUser(currentToken, "name", createDto.getEmail());
+        util.doAndVerifyGetUser(aliceToken, "Alice", "alice@alice.com");
+        mvc.perform(get("/users/me").header(AuthFilter.HEADER_NAME_SESSION_TOKEN, otherToken)).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    public void sessionExpires() throws Exception {
+        final UserLoginDto loginDto = new UserLoginDto("alice@alice.com", "alice");
+        final UserControllerUtilWrapper util = new UserControllerUtilWrapper(mvc, mapper);
+        final String token = util.doAndVerifyLoginSession(loginDto);
+
+        final UserSession session = userSessionRepository.findByTokenAndCreatedAfter(token, new Date(0)).orElseThrow();
+        session.setCreated(Date.from(Instant.now().minus(25, ChronoUnit.HOURS)));
+        userSessionRepository.save(session);
+        mvc.perform(get("/users/me").header(AuthFilter.HEADER_NAME_SESSION_TOKEN, token)).andExpect(status().isUnauthorized());
+
+        util.doAndVerifyLoginSession(loginDto);
+        assertTrue(userSessionRepository.findByTokenAndCreatedAfter(token, new Date(0)).isEmpty(), "expired sessions are removed at login");
     }
 
     @Test

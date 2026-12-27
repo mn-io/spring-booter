@@ -4,13 +4,16 @@ import net.mnio.jConcurrencyOrchestra.InterruptService;
 import net.mnio.springbooter.controller.api.UserCreateDto;
 import net.mnio.springbooter.controller.api.UserUpdateDto;
 import net.mnio.springbooter.persistence.model.User;
+import net.mnio.springbooter.persistence.model.UserSession;
 import net.mnio.springbooter.persistence.repositories.UserRepository;
+import net.mnio.springbooter.persistence.repositories.UserSessionRepository;
 import net.mnio.springbooter.util.security.PasswordUtil;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Optional;
 
@@ -19,6 +22,9 @@ public class UserService {
 
     @Autowired
     private UserRepository userRepository;
+
+    @Autowired
+    private UserSessionRepository userSessionRepository;
 
     @Autowired
     private InterruptService interruptService;
@@ -44,10 +50,15 @@ public class UserService {
     }
 
     /**
-     * Changes the password only if a new one is given.
+     * Changes the password only if a new one is given. In this case all other sessions of the user are destroyed.
      */
-    public User updateUser(final User user, final UserUpdateDto dto) {
-        return save(user, dto.getEmail(), dto.getName(), dto.getPassword());
+    @Transactional
+    public User updateUser(final UserSession session, final UserUpdateDto dto) {
+        final User updated = save(session.getUser(), dto.getEmail(), dto.getName(), dto.getPassword());
+        if (StringUtils.isNotEmpty(dto.getPassword())) {
+            userSessionRepository.deleteOtherSessions(updated, session.getId());
+        }
+        return updated;
     }
 
     private User save(final User user, final String email, final String name, final String newPassword) {
